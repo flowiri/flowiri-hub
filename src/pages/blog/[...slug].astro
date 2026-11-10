@@ -1,27 +1,145 @@
 ---
 import { render } from 'astro:content';
 import SiteLayout from '../../layouts/SiteLayout.astro';
-import { getPublishedPosts, formatDate } from '../../lib/blog';
+import { getPublishedPosts, formatDate, readingMinutes, tagHref } from '../../lib/blog';
 
 export async function getStaticPaths() {
 	const posts = await getPublishedPosts();
-	return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+	// Sorted newest first: the previous index is the newer post.
+	return posts.map((post, i) => ({
+		params: { slug: post.id },
+		props: { post, newer: posts[i - 1], older: posts[i + 1] },
+	}));
 }
 
-const { post } = Astro.props;
-const { Content } = await render(post);
+const { post, newer, older } = Astro.props;
+const { Content, headings } = await render(post);
 const { title, description, pubDate, updatedDate, cover, tags } = post.data;
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 ---
 
 <SiteLayout title={title} description={description}>
-	<article class="prose">
-		<h1>{title}</h1>
-		<p class="muted">
-			{formatDate(pubDate)}
-			{updatedDate && ` · cập nhật ${formatDate(updatedDate)}`}
-		</p>
-		{tags.length > 0 && <ul class="tags">{tags.map((tag) => <li>{tag}</li>)}</ul>}
-		{cover && <img class="cover" src={cover} alt="" />}
-		<Content />
+	<div class="reading-progress" aria-hidden="true"></div>
+	<article class="post">
+		<header class="post-header container-narrow">
+			<a class="back-link" href="/blog/">← Blog</a>
+			{
+				tags.length > 0 && (
+					<ul class="tag-list">
+						{tags.map((tag) => (
+							<li>
+								<a class="chip" href={tagHref(tag)}>
+									{tag}
+								</a>
+							</li>
+						))}
+					</ul>
+				)
+			}
+			<h1 class="post-title">{title}</h1>
+			{description && <p class="post-lead">{description}</p>}
+			<p class="post-meta">
+				<time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
+				<span aria-hidden="true">·</span>
+				<span>{readingMinutes(post.body)} phút đọc</span>
+				{
+					updatedDate && (
+						<>
+							<span aria-hidden="true">·</span>
+							<span>
+								Cập nhật <time datetime={updatedDate.toISOString()}>{formatDate(updatedDate)}</time>
+							</span>
+						</>
+					)
+				}
+			</p>
+		</header>
+
+		{
+			cover && (
+				<figure class="post-cover container">
+					<img src={cover} alt="" decoding="async" fetchpriority="high" />
+				</figure>
+			)
+		}
+
+		<div class="post-layout">
+			{
+				toc.length > 1 && (
+					<aside class="toc" aria-labelledby="toc-heading">
+						<div class="toc-inner">
+							<p id="toc-heading" class="toc-title">
+								Trong bài này
+							</p>
+							<ol>
+								{toc.map((h) => (
+									<li class={`toc-depth-${h.depth}`}>
+										<a href={`#${h.slug}`}>{h.text}</a>
+									</li>
+								))}
+							</ol>
+						</div>
+					</aside>
+				)
+			}
+			<div class="prose">
+				<Content />
+			</div>
+		</div>
+
+		{
+			(newer || older) && (
+				<nav class="post-pager container-narrow" aria-label="Bài viết khác">
+					{older ? (
+						<a class="pager-link" href={`/blog/${older.id}/`} rel="prev">
+							<span class="pager-label">← Bài trước</span>
+							<span class="pager-title">{older.data.title}</span>
+						</a>
+					) : (
+						<span />
+					)}
+					{newer && (
+						<a class="pager-link pager-next" href={`/blog/${newer.id}/`} rel="next">
+							<span class="pager-label">Bài sau →</span>
+							<span class="pager-title">{newer.data.title}</span>
+						</a>
+					)}
+				</nav>
+			)
+		}
 	</article>
+
+	<script>
+		// Highlight the table-of-contents entry for the section being read.
+		const links = new Map(
+			[...document.querySelectorAll<HTMLAnchorElement>('.toc a')].map((a) => [decodeURIComponent(a.hash.slice(1)), a]),
+		);
+		if (links.size > 0) {
+			const headings = [...links.keys()].map((id) => document.getElementById(id)).filter((el) => el !== null);
+			const setActive = () => {
+				let current = headings[0];
+				for (const heading of headings) {
+					if (heading.getBoundingClientRect().top < 120) current = heading;
+				}
+				for (const [id, link] of links) {
+					if (id === current?.id) link.setAttribute('aria-current', 'true');
+					else link.removeAttribute('aria-current');
+				}
+			};
+			let queued = false;
+			addEventListener(
+				'scroll',
+				() => {
+					if (queued) return;
+					queued = true;
+					requestAnimationFrame(() => {
+						queued = false;
+						setActive();
+					});
+				},
+				{ passive: true },
+			);
+			setActive();
+		}
+	</script>
 </SiteLayout>

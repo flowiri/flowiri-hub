@@ -1,5 +1,5 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig, fontProviders } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import mdx from '@astrojs/mdx';
 import starlightSidebarTopics from 'starlight-sidebar-topics';
@@ -10,6 +10,28 @@ import { SITE_TITLE } from './src/consts.ts';
 
 export default defineConfig({
 	// site: 'https://docs.example.com', // set your domain for canonical URLs and sitemap
+	// Home page and blog fonts, downloaded at build time and served from this site.
+	// Both cover Vietnamese diacritics.
+	fonts: [
+		{
+			provider: fontProviders.google(),
+			name: 'Be Vietnam Pro',
+			cssVariable: '--font-sans',
+			weights: [400, 500, 600, 700],
+			styles: ['normal', 'italic'],
+			subsets: ['latin', 'vietnamese'],
+			fallbacks: ['system-ui', 'sans-serif'],
+		},
+		{
+			provider: fontProviders.google(),
+			name: 'Newsreader',
+			cssVariable: '--font-serif',
+			weights: ['400 700'],
+			styles: ['normal', 'italic'],
+			subsets: ['latin', 'vietnamese'],
+			fallbacks: ['Georgia', 'serif'],
+		},
+	],
 	integrations: [
 		// Blocks inserted from TinaCMS (<Chart>, <Embed>, <Drawing>) work in every MDX file
 		// without import lines. Needs @astrojs/mdx listed explicitly (see end of array).

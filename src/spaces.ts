@@ -1,3 +1,5 @@
+import type { StarlightIcon } from '@astrojs/starlight/types';
+
 // Public documentation spaces. Each entry is a folder under src/content/docs/
 // and gets its own sidebar (like a GitBook space). To publish a new space:
 // create src/content/docs/<slug>/index.mdx, then add an entry here.
@@ -6,7 +8,7 @@ export interface Space {
 	slug: string;
 	label: string;
 	description: string;
-	icon: string; // Starlight icon name: https://starlight.astro.build/reference/icons/
+	icon: StarlightIcon; // Starlight icon name: https://starlight.astro.build/reference/icons/
 }
 
 export const spaces: Space[] = [

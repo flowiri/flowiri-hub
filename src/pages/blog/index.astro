@@ -1,20 +1,32 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
-import { getPublishedPosts, formatDate } from '../../lib/blog';
+import PostCard from '../../components/PostCard.astro';
+import TagNav from '../../components/TagNav.astro';
+import { collectTags, getPublishedPosts } from '../../lib/blog';
 
 const posts = await getPublishedPosts();
+const [featured, ...rest] = posts;
 ---
 
-<SiteLayout title="Blog">
-	<h1>Blog</h1>
-	<ul class="post-list">
+<SiteLayout title="Blog" description="Tất cả bài viết">
+	<div class="container">
+		<header class="page-head">
+			<p class="eyebrow">Blog</p>
+			<h1 class="page-title">Bài viết</h1>
+			<p class="page-lead">Một góc riêng của dòng chảy thời gian</p>
+			<TagNav tags={collectTags(posts)} />
+		</header>
+
+		{posts.length === 0 && <p class="empty">Chưa có bài viết nào.</p>}
+		{featured && <PostCard post={featured} featured />}
 		{
-			posts.map((post) => (
-				<li>
-					<a href={`/blog/${post.id}/`}>{post.data.title}</a>
-					<p>{formatDate(post.data.pubDate)}{post.data.description && ` · ${post.data.description}`}</p>
-				</li>
-			))
+			rest.length > 0 && (
+				<div class="post-grid">
+					{rest.map((post) => (
+						<PostCard post={post} />
+					))}
+				</div>
+			)
 		}
-	</ul>
+	</div>
 </SiteLayout>

@@ -19,8 +19,8 @@ Người viết ──/admin──▶ TinaCloud ──commit──▶ GitHub (pr
 | `tina/templates.ts` | Các khối chèn vào bài: Biểu đồ, Nhúng, Hình vẽ |
 | `tina/fields/` | Trình vẽ Excalidraw nhúng trong CMS |
 | `src/spaces.ts` | Danh sách space public (tên, icon, mô tả) |
-| `src/components/` | `Chart`, `Embed`, `Drawing`: hiển thị các khối trên website |
-| `src/layouts/`, `src/pages/`, `src/styles/site.css` | Trang chủ và blog (tuỳ biến tự do) |
+| `src/components/` | `Chart`, `Embed`, `Drawing`: hiển thị các khối trên website; `PostCard`, `TagNav`: thẻ bài viết và bộ lọc thẻ của blog |
+| `src/layouts/`, `src/pages/`, `src/styles/site.css` | Trang chủ và blog (tuỳ biến tự do). Màu sắc, font, khoảng cách là biến CSS ở đầu `site.css`; font chữ khai báo ở `fonts` trong `astro.config.mjs` |
 | `src/content.config.ts` | Schema nội dung phía Astro (giữ khớp với `tina/config.ts`) |
 | `public/uploads/` | Ảnh và hình vẽ tải lên từ CMS |
 

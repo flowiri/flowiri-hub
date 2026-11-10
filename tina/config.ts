@@ -1,4 +1,5 @@
 import { defineConfig, type TinaField } from 'tinacms';
+import { slugify } from '../src/lib/slugify';
 import { MEDIA_ROOT } from './constants';
 import { blockTemplates } from './templates';
 
@@ -11,18 +12,6 @@ const branch =
 	process.env.WORKERS_CI_BRANCH ||
 	process.env.HEAD ||
 	'main';
-
-// Vietnamese-friendly file names: "Báo cáo quý 3" -> "bao-cao-quy-3".
-function slugify(text = ''): string {
-	return text
-		.normalize('NFD')
-		.replace(/[\u0300-\u036f]/g, '')
-		.replace(/đ/g, 'd')
-		.replace(/Đ/g, 'D')
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-+|-+$/g, '');
-}
 
 const filename = { slugify: (values: Record<string, unknown>) => slugify(String(values.title ?? '')) };
 

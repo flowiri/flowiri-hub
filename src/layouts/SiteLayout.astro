@@ -1,6 +1,8 @@
 ---
 // Layout for everything outside the docs spaces (home page, blog).
 // Fully custom: change markup and src/styles/site.css freely.
+import { Font } from 'astro:assets';
+import { Icon } from '@astrojs/starlight/components';
 import '../styles/site.css';
 import '../styles/blocks.css';
 import { spaces } from '../spaces';
@@ -13,6 +15,9 @@ interface Props {
 
 const { title, description = 'Tài liệu và blog' } = Astro.props;
 const pageTitle = title ? `${title} | ${SITE_TITLE}` : SITE_TITLE;
+
+const nav = [...spaces.map((space) => ({ href: `/${space.slug}/`, label: space.label })), { href: '/blog/', label: 'Blog' }];
+const isCurrent = (href: string) => Astro.url.pathname.startsWith(href);
 ---
 
 <!doctype html>
@@ -23,18 +28,70 @@ const pageTitle = title ? `${title} | ${SITE_TITLE}` : SITE_TITLE;
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<title>{pageTitle}</title>
 		<meta name="description" content={description} />
+		<Font cssVariable="--font-sans" preload={[{ subset: 'latin', weight: 400, style: 'normal' }]} />
+		<Font cssVariable="--font-serif" />
+		{/* Same storage key as the docs (Starlight), so the light/dark choice carries over. Inline to avoid a flash. */}
+		<script is:inline>
+			(() => {
+				let stored = null;
+				try {
+					stored = localStorage.getItem('starlight-theme');
+				} catch {}
+				document.documentElement.dataset.theme =
+					stored === 'light' || stored === 'dark'
+						? stored
+						: matchMedia('(prefers-color-scheme: light)').matches
+							? 'light'
+							: 'dark';
+			})();
+		</script>
 	</head>
 	<body>
+		<a class="skip-link" href="#main">Bỏ qua, tới nội dung</a>
 		<header class="site-header">
-			<a class="brand" href="/">{SITE_TITLE}</a>
-			<nav>
-				{spaces.map((space) => <a href={`/${space.slug}/`}>{space.label}</a>)}
-				<a href="/blog/">Blog</a>
-			</nav>
+			<div class="site-header-inner">
+				<a class="brand" href="/">
+					<svg class="brand-mark" viewBox="0 0 128 128" aria-hidden="true">
+						<path
+							fill-rule="evenodd"
+							d="M81 36 64 0 47 36l-1 2-9-10a6 6 0 0 0-9 9l10 10h-2L0 64l36 17h2L28 91a6 6 0 1 0 9 9l9-10 1 2 17 36 17-36v-2l9 10a6 6 0 1 0 9-9l-9-9 2-1 36-17-36-17-2-1 9-9a6 6 0 1 0-9-9l-9 10v-2Zm-17 2-2 5c-4 8-11 15-19 19l-5 2 5 2c8 4 15 11 19 19l2 5 2-5c4-8 11-15 19-19l5-2-5-2c-8-4-15-11-19-19l-2-5Z"
+							clip-rule="evenodd"></path>
+					</svg>
+					{SITE_TITLE}
+				</a>
+				<nav aria-label="Chính">
+					{
+						nav.map(({ href, label }) => (
+							<a href={href} aria-current={isCurrent(href) ? 'page' : undefined}>
+								{label}
+							</a>
+						))
+					}
+				</nav>
+				<button class="theme-toggle" type="button" aria-label="Chuyển giao diện sáng/tối" data-theme-toggle>
+					<Icon name="sun" class="icon-sun" size="1.15rem" />
+					<Icon name="moon" class="icon-moon" size="1.15rem" />
+				</button>
+			</div>
 		</header>
-		<main class="site-main">
+		<main id="main" class="site-main">
 			<slot />
 		</main>
-		<footer class="site-footer">© {new Date().getFullYear()} {SITE_TITLE}</footer>
+		<footer class="site-footer">
+			<div class="site-footer-inner">
+				<p><strong>{SITE_TITLE}</strong> · Tài liệu và blog, quản lý trên Git.</p>
+				<p>© {new Date().getFullYear()} {SITE_TITLE}</p>
+			</div>
+		</footer>
+		<script>
+			const root = document.documentElement;
+			document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
+				const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+				root.dataset.theme = next;
+				try {
+					localStorage.setItem('starlight-theme', next);
+				} catch {}
+			});
+		</script>
 	</body>
 </html>

@@ -1,0 +1,27 @@
+---
+// Tag filter chips above the blog listing. `current` is the active tag slug.
+import type { collectTags } from '../lib/blog';
+
+interface Props {
+	tags: ReturnType<typeof collectTags>;
+	current?: string;
+}
+
+const { tags, current } = Astro.props;
+---
+
+{
+	tags.length > 0 && (
+		<nav class="tag-nav" aria-label="Lọc theo thẻ">
+			<a class="chip" href="/blog/" aria-current={current ? undefined : 'page'}>
+				Tất cả
+			</a>
+			{tags.map((tag) => (
+				<a class="chip" href={`/blog/tags/${tag.slug}/`} aria-current={tag.slug === current ? 'page' : undefined}>
+					{tag.label}
+					<span class="chip-count">{tag.count}</span>
+				</a>
+			))}
+		</nav>
+	)
+}

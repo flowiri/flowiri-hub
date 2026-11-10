@@ -1,38 +1,61 @@
 ---
+import { Icon } from '@astrojs/starlight/components';
 import SiteLayout from '../layouts/SiteLayout.astro';
+import PostCard from '../components/PostCard.astro';
 import { spaces } from '../spaces';
-import { getPublishedPosts, formatDate } from '../lib/blog';
+import { getPublishedPosts } from '../lib/blog';
 import { SITE_TITLE } from '../consts';
 
-const latest = (await getPublishedPosts()).slice(0, 5);
+const latest = (await getPublishedPosts()).slice(0, 3);
 ---
 
 <SiteLayout>
-	<h1>{SITE_TITLE}</h1>
-	<p class="muted">Tài liệu theo từng space và bài viết blog, được quản lý trên Git.</p>
+	<section class="hero">
+		<div class="container">
+			<p class="eyebrow">Tài liệu · Blog</p>
+			<h1 class="hero-title">{SITE_TITLE}</h1>
+			<p class="hero-lead">Một góc riêng của dòng chảy thời gian</p>
+			<div class="hero-actions">
+				<a class="button button-primary" href="/blog/">Đọc blog</a>
+				{spaces[0] && <a class="button" href={`/${spaces[0].slug}/`}>Xem tài liệu</a>}
+			</div>
+		</div>
+	</section>
 
-	<h2>Spaces</h2>
-	<div class="card-grid">
-		{
-			spaces.map((space) => (
-				<a class="card" href={`/${space.slug}/`}>
-					<h3>{space.label}</h3>
-					<p>{space.description}</p>
-				</a>
-			))
-		}
-	</div>
+	<section class="section container" aria-labelledby="spaces-heading">
+		<div class="section-head">
+			<h2 id="spaces-heading">Spaces</h2>
+		</div>
+		<div class="space-grid">
+			{
+				spaces.map((space) => (
+					<a class="space-card" href={`/${space.slug}/`}>
+						<span class="space-icon">
+							<Icon name={space.icon} size="1.35rem" />
+						</span>
+						<span class="space-card-title">{space.label}</span>
+						<span class="space-card-desc">{space.description}</span>
+					</a>
+				))
+			}
+		</div>
+	</section>
 
-	<h2>Bài viết mới</h2>
-	<ul class="post-list">
-		{
-			latest.map((post) => (
-				<li>
-					<a href={`/blog/${post.id}/`}>{post.data.title}</a>
-					<p>{formatDate(post.data.pubDate)}{post.data.description && ` · ${post.data.description}`}</p>
-				</li>
-			))
-		}
-	</ul>
-	<p><a href="/blog/">Xem tất cả bài viết →</a></p>
+	{
+		latest.length > 0 && (
+			<section class="section container" aria-labelledby="latest-heading">
+				<div class="section-head">
+					<h2 id="latest-heading">Bài viết mới</h2>
+					<a class="section-link" href="/blog/">
+						Xem tất cả →
+					</a>
+				</div>
+				<div class="post-grid">
+					{latest.map((post) => (
+						<PostCard post={post} />
+					))}
+				</div>
+			</section>
+		)
+	}
 </SiteLayout>
