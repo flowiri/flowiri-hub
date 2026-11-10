@@ -1,0 +1,49 @@
+---
+// Embeds a chart/dashboard published elsewhere (Grafana, Looker Studio,
+// Google Sheets "Publish to web", Datawrapper, Flourish, Power BI, Figma...).
+interface Props {
+	url: string;
+	title?: string;
+	height?: number;
+}
+
+const { url, title = 'Nội dung nhúng', height = 480 } = Astro.props;
+
+let safeUrl: string | undefined;
+try {
+	const parsed = new URL(url);
+	if (parsed.protocol === 'https:' || parsed.protocol === 'http:') safeUrl = parsed.href;
+} catch {
+	safeUrl = undefined;
+}
+---
+
+{
+	safeUrl ? (
+		<figure class="kh-embed">
+			<iframe
+				src={safeUrl}
+				title={title}
+				height={height}
+				loading="lazy"
+				allowfullscreen
+				referrerpolicy="strict-origin-when-cross-origin"
+			/>
+		</figure>
+	) : (
+		<p class="kh-block-error">Embed lỗi: URL không hợp lệ ({url})</p>
+	)
+}
+
+<style>
+	.kh-embed {
+		margin: 1.5rem 0;
+	}
+	.kh-embed iframe {
+		display: block;
+		width: 100%;
+		border: 1px solid rgba(139, 143, 163, 0.3);
+		border-radius: 0.5rem;
+		background: transparent;
+	}
+</style>

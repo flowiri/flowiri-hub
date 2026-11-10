@@ -1,0 +1,47 @@
+---
+// Draws a chart from a pasted table at build time (ECharts server-side SVG):
+// no JavaScript is shipped to readers.
+import * as echarts from 'echarts';
+import { buildOption, CHART_TYPES, parseTable, type ChartType } from '../lib/chart';
+
+interface Props {
+	type?: ChartType;
+	title?: string;
+	data: string;
+	height?: number;
+}
+
+const { type = 'bar', title, data, height = 360 } = Astro.props;
+const WIDTH = 800;
+
+let svg = '';
+let error = '';
+try {
+	if (!CHART_TYPES.includes(type)) throw new Error(`Loại biểu đồ không hỗ trợ: ${type}`);
+	const chart = echarts.init(null, null, { renderer: 'svg', ssr: true, width: WIDTH, height });
+	chart.setOption(buildOption(type, title, parseTable(data ?? '')));
+	svg = chart.renderToSVGString();
+	chart.dispose();
+} catch (e) {
+	error = e instanceof Error ? e.message : String(e);
+}
+---
+
+{
+	error ? (
+		<p class="kh-block-error">Biểu đồ lỗi: {error}</p>
+	) : (
+		<figure class="kh-chart" aria-label={title ?? 'Biểu đồ'} set:html={svg} />
+	)
+}
+
+<style>
+	.kh-chart {
+		margin: 1.5rem 0;
+	}
+	.kh-chart :global(svg) {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+</style>

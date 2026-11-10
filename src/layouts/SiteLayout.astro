@@ -1,0 +1,40 @@
+---
+// Layout for everything outside the docs spaces (home page, blog).
+// Fully custom: change markup and src/styles/site.css freely.
+import '../styles/site.css';
+import '../styles/blocks.css';
+import { spaces } from '../spaces';
+import { SITE_TITLE } from '../consts';
+
+interface Props {
+	title?: string;
+	description?: string;
+}
+
+const { title, description = 'Tài liệu và blog' } = Astro.props;
+const pageTitle = title ? `${title} | ${SITE_TITLE}` : SITE_TITLE;
+---
+
+<!doctype html>
+<html lang="vi">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<title>{pageTitle}</title>
+		<meta name="description" content={description} />
+	</head>
+	<body>
+		<header class="site-header">
+			<a class="brand" href="/">{SITE_TITLE}</a>
+			<nav>
+				{spaces.map((space) => <a href={`/${space.slug}/`}>{space.label}</a>)}
+				<a href="/blog/">Blog</a>
+			</nav>
+		</header>
+		<main class="site-main">
+			<slot />
+		</main>
+		<footer class="site-footer">© {new Date().getFullYear()} {SITE_TITLE}</footer>
+	</body>
+</html>

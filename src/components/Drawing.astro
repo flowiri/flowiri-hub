@@ -1,0 +1,32 @@
+---
+// Renders an Excalidraw drawing made in the CMS. The file is an SVG with the
+// editable scene embedded, so the CMS (or excalidraw.com) can reopen it.
+interface Props {
+	src: string;
+	caption?: string;
+}
+
+const { src, caption } = Astro.props;
+---
+
+<figure class="kh-drawing">
+	<img src={src} alt={caption ?? 'Hình vẽ'} loading="lazy" decoding="async" />
+	{caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+	.kh-drawing {
+		margin: 1.5rem 0;
+		text-align: center;
+	}
+	.kh-drawing img {
+		max-width: 100%;
+		height: auto;
+		border-radius: 0.5rem;
+	}
+	.kh-drawing figcaption {
+		margin-top: 0.5rem;
+		font-size: 0.875rem;
+		opacity: 0.75;
+	}
+</style>

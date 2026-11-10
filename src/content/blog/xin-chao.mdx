@@ -1,0 +1,22 @@
+---
+title: Xin chào
+description: Bài viết đầu tiên của blog.
+pubDate: 2026-11-10T00:00:00.000Z
+tags:
+  - giới thiệu
+draft: false
+---
+
+Blog dùng layout riêng trong `src/layouts/SiteLayout.astro` và `src/pages/blog/`, nên có thể thiết kế tuỳ ý, không phụ thuộc giao diện tài liệu.
+
+Các khối biểu đồ, nhúng và hình vẽ dùng được cả trong blog:
+
+<Chart
+  type="line"
+  title="Lượt đọc theo tuần"
+  data="Tuần,Lượt đọc
+  W1,120
+  W2,180
+  W3,260
+  W4,240"
+/>

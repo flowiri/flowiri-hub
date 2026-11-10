@@ -1,0 +1,54 @@
+---
+title: Báo cáo mẫu
+description: 'Ví dụ các khối biểu đồ, bảng, sơ đồ và nội dung nhúng.'
+sidebar:
+  order: 1
+---
+
+Trang này minh hoạ các khối có thể chèn từ CMS (menu **Embed** trên thanh công cụ của trình soạn thảo). Khối **Hình vẽ** mở Excalidraw ngay trong CMS để vẽ tay.
+
+## Biểu đồ từ bảng số liệu
+
+Dán bảng từ Google Sheets/Excel vào khối **Biểu đồ**. Biểu đồ được vẽ sẵn lúc build nên trang không tải thêm JavaScript.
+
+<Chart
+  type="bar"
+  title="Doanh thu và chi phí (triệu đồng)"
+  data="Tháng,Doanh thu,Chi phí
+  T1,120,80
+  T2,150,95
+  T3,170,100
+  T4,160,110"
+/>
+
+<Chart
+  type="pie"
+  title="Cơ cấu kênh bán"
+  data="Kênh,Tỷ trọng
+  Online,45
+  Cửa hàng,35
+  Đại lý,20"
+  height={320}
+/>
+
+## Bảng
+
+| Chỉ số         | Quý 1 | Quý 2 |
+| -------------- | ----- | ----- |
+| Khách hàng mới | 320   | 410   |
+| Tỷ lệ giữ chân | 82%   | 85%   |
+
+## Sơ đồ (Mermaid)
+
+```mermaid
+flowchart LR
+  A[Viết trong CMS] --> B[(GitHub)]
+  B --> C[Build website]
+  C --> D[Public]
+```
+
+## Nhúng từ công cụ khác
+
+Khối **Nhúng** nhận link embed của Grafana, Looker Studio, Google Sheets, Datawrapper, Figma…
+
+<Embed url="https://www.openstreetmap.org/export/embed.html?bbox=106.66%2C10.76%2C106.71%2C10.79&layer=mapnik" title="Bản đồ ví dụ" height={360} />

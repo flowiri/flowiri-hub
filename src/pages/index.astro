@@ -1,0 +1,38 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { spaces } from '../spaces';
+import { getPublishedPosts, formatDate } from '../lib/blog';
+import { SITE_TITLE } from '../consts';
+
+const latest = (await getPublishedPosts()).slice(0, 5);
+---
+
+<SiteLayout>
+	<h1>{SITE_TITLE}</h1>
+	<p class="muted">Tài liệu theo từng space và bài viết blog, được quản lý trên Git.</p>
+
+	<h2>Spaces</h2>
+	<div class="card-grid">
+		{
+			spaces.map((space) => (
+				<a class="card" href={`/${space.slug}/`}>
+					<h3>{space.label}</h3>
+					<p>{space.description}</p>
+				</a>
+			))
+		}
+	</div>
+
+	<h2>Bài viết mới</h2>
+	<ul class="post-list">
+		{
+			latest.map((post) => (
+				<li>
+					<a href={`/blog/${post.id}/`}>{post.data.title}</a>
+					<p>{formatDate(post.data.pubDate)}{post.data.description && ` · ${post.data.description}`}</p>
+				</li>
+			))
+		}
+	</ul>
+	<p><a href="/blog/">Xem tất cả bài viết →</a></p>
+</SiteLayout>
