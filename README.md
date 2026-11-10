@@ -3,7 +3,7 @@
 Tài liệu theo từng space (kiểu GitBook) + blog tuỳ biến, soạn thảo bằng TinaCMS, lưu trên GitHub, build bằng Astro.
 
 ```
-Người viết ──/admin──▶ TinaCloud ──commit──▶ GitHub (private) ──build──▶ Cloudflare Pages (public site)
+Người viết ──/admin──▶ TinaCloud ──commit──▶ GitHub (private) ──build──▶ Cloudflare Workers (public site)
 ```
 
 - **Nội dung** = file `.mdx` trong repo. Mỗi lần bấm Save trong CMS là một commit.
@@ -74,23 +74,24 @@ git push -u origin main
 
 1. Đăng nhập https://app.tina.io → **Create Project** → chọn repo vừa push (cấp quyền GitHub App cho repo private).
 2. Trong project: copy **Client ID**, vào tab **Tokens** tạo **Read Only Token**.
-3. Ở **Configuration → Site URLs**, thêm domain website (ví dụ `https://<project>.pages.dev`) và `http://localhost:4321`.
+3. Ở **Configuration → Site URLs**, thêm domain website (ví dụ `https://flowiri-hub.<tài-khoản>.workers.dev`) và `http://localhost:4321`.
 4. Mời người viết ở tab **Collaborators** (gói Free: 2 người).
 
-### 3. Cloudflare Pages
+### 3. Cloudflare Workers
 
-Workers & Pages → Create → Pages → Connect to Git → chọn repo:
+Workers & Pages → Create → Worker → Import a repository → chọn repo. Worker chỉ phục vụ file tĩnh trong `dist/`, cấu hình ở `wrangler.jsonc`.
 
 | Mục | Giá trị |
 | --- | --- |
-| Framework preset | Astro |
 | Build command | `npm run build` |
-| Build output directory | `dist` |
-| Environment variables | `TINA_CLIENT_ID`, `TINA_TOKEN` (giá trị từ bước 2) |
+| Deploy command | `npx wrangler deploy` |
+| Settings → Build → **Build variables and secrets** | `TINA_CLIENT_ID`, `TINA_TOKEN` (giá trị từ bước 2) |
+
+Biến TinaCloud phải nằm ở *Build variables and secrets*; mục *Variables & Secrets* bên ngoài chỉ dành cho lúc chạy, lệnh build không đọc được.
 
 Node version lấy từ `.nvmrc`. Mỗi commit (kể cả từ CMS) sẽ tự build lại site; CMS ở `https://<domain>/admin`.
 
-Netlify cũng dùng được với cùng build command và biến môi trường.
+Cloudflare Pages hoặc Netlify cũng dùng được: build command `npm run build`, output `dist`, cùng 2 biến môi trường.
 
 ## Lưu ý
 

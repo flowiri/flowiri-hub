@@ -2,9 +2,15 @@ import { defineConfig, type TinaField } from 'tinacms';
 import { MEDIA_ROOT } from './constants';
 import { blockTemplates } from './templates';
 
-// Branch that TinaCloud reads from and commits to. CF_PAGES_BRANCH (Cloudflare
-// Pages) and HEAD (Netlify) are set automatically during their builds.
-const branch = process.env.GITHUB_BRANCH || process.env.CF_PAGES_BRANCH || process.env.HEAD || 'main';
+// Branch that TinaCloud reads from and commits to. Set automatically by the host
+// during builds: CF_PAGES_BRANCH (Cloudflare Pages), WORKERS_CI_BRANCH (Cloudflare
+// Workers Builds), HEAD (Netlify).
+const branch =
+	process.env.GITHUB_BRANCH ||
+	process.env.CF_PAGES_BRANCH ||
+	process.env.WORKERS_CI_BRANCH ||
+	process.env.HEAD ||
+	'main';
 
 // Vietnamese-friendly file names: "Báo cáo quý 3" -> "bao-cao-quy-3".
 function slugify(text = ''): string {
