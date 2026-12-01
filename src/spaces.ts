@@ -24,4 +24,10 @@ export const spaces: Space[] = [
 		description: 'Tài liệu sản phẩm, báo cáo và số liệu.',
 		icon: 'puzzle',
 	},
+	{
+		slug: 'infra',
+		label: 'Hạ tầng',
+		description: 'Checklist enumeration và audit hệ thống Linux, Windows.',
+		icon: 'setting',
+	},
 ];

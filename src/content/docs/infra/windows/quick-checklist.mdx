@@ -1,0 +1,167 @@
+---
+title: Quick Checklist (Windows)
+description: Enumeration và privesc checklist nhanh cho Windows.
+sidebar:
+  order: 1
+---
+
+# Quick Checklist (Windows)
+
+## 1. Base64 encode/decode (for copy)
+
+### 1.1. Encode
+
+#### 1.1.1. Windows (PowerShell)
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("aws-audit.ps1")) | Set-Content "aws-audit.b64"
+```
+
+#### 1.1.2. Linux
+
+```bash
+base64 -w0 input.bin > output.b64
+```
+
+### 1.2. Decode
+
+#### 1.2.1. Windows (PowerShell)
+
+```powershell
+[IO.File]::WriteAllBytes("findings.json", [Convert]::FromBase64String((Get-Content "b64findings.b64" -Raw)))
+```
+
+#### 1.2.2. Linux
+
+```bash
+base64 --decode input.b64 > output.bin
+```
+
+## 2. Methodology
+
+### 2.1. Scheduled Job / Tasks
+
+List all scheduled tasks and their run-as account / action
+
+```powershell
+Get-ScheduledTask | Get-ScheduledTaskInfo
+```
+
+```powershell
+schtasks /query /fo LIST /v
+```
+
+Export task XML definitions (look for writable scripts / unquoted paths run as SYSTEM)
+
+```powershell
+Get-ScheduledTask | ForEach-Object { "`n=== $($_.TaskPath)$($_.TaskName) ==="; $_ | Export-ScheduledTask }
+```
+
+### 2.2. Binaries
+
+Unquoted service paths (classic privesc)
+
+```powershell
+Get-CimInstance Win32_Service |
+  Where-Object { $_.PathName -notmatch '^"' -and $_.PathName -match ' ' -and $_.PathName -notmatch '^C:\\Windows' } |
+  Select-Object Name, PathName, StartMode, StartName
+```
+
+AlwaysInstallElevated (MSI as SYSTEM)
+
+```powershell
+reg query HKLM\Software\Policies\Microsoft\Windows\Installer /v AlwaysInstallElevated
+reg query HKCU\Software\Policies\Microsoft\Windows\Installer /v AlwaysInstallElevated
+```
+
+Weak file/dir ACLs on a binary (writable by current user)
+
+```powershell
+icacls "C:\Path\To\service.exe"
+```
+
+### 2.3. Local Services
+
+Enumerate services, state, start mode and run-as account
+
+```powershell
+Get-CimInstance Win32_Service |
+  Select-Object Name, DisplayName, State, StartMode, StartName, PathName |
+  Format-Table -AutoSize
+```
+
+Check service ACLs (reconfigurable by non-admins → SERVICE_CHANGE_CONFIG)
+
+```powershell
+sc.exe sdshow <ServiceName>
+```
+
+### 2.4. Network Services
+
+#### Public open ports
+
+```bash
+nmap -sSV -T4 <target-IP>
+```
+
+#### Listening TCP & UDP sockets
+
+```powershell
+Get-NetTCPConnection -State Listen | Select-Object LocalAddress, LocalPort, OwningProcess |
+  Sort-Object LocalPort | Format-Table -AutoSize
+Get-NetUDPEndpoint | Select-Object LocalAddress, LocalPort, OwningProcess |
+  Sort-Object LocalPort | Format-Table -AutoSize
+```
+
+Classic netstat (TCP/UDP + owning process)
+
+```cmd
+netstat -anob
+```
+
+Useful flags:
+
+```
+-a   all connections and listening ports
+-n   numeric addresses/ports (no resolution)
+-o   owning process ID
+-b   owning executable (requires admin)
+```
+
+#### IMDS (AWS)
+
+* v1
+
+```powershell
+Invoke-RestMethod -Uri "http://169.254.169.254/latest/meta-data/" -TimeoutSec 3
+```
+
+* v2
+
+```powershell
+$token = Invoke-RestMethod -Method PUT -Uri "http://169.254.169.254/latest/api/token" `
+  -Headers @{ "X-aws-ec2-metadata-token-ttl-seconds" = "21600" } -TimeoutSec 3
+Invoke-RestMethod -Uri "http://169.254.169.254/latest/meta-data/" `
+  -Headers @{ "X-aws-ec2-metadata-token" = $token } -TimeoutSec 3
+```
+
+### 2.5. User Roles and Groups
+
+Current user, privileges and group membership
+
+```cmd
+whoami /all
+```
+
+Local group members
+
+```powershell
+Get-LocalGroupMember -Group "Administrators"
+net localgroup Administrators
+```
+
+Local users
+
+```powershell
+Get-LocalUser | Select-Object Name, Enabled, LastLogon
+```

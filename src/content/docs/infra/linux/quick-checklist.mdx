@@ -1,0 +1,146 @@
+---
+title: Quick Checklist (Linux)
+description: Enumeration và privesc checklist nhanh cho Linux.
+sidebar:
+  order: 1
+---
+
+# Quick Checklist (Linux)
+
+## 1. Base64 encode/decode (for copy)
+
+### 1.1. Encode
+
+#### 1.1.1. Linux
+
+```bash
+base64 -w0 aws-audit.sh > aws-audit.b64
+```
+
+PowerShell (đọc file trên host Windows):
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("aws-audit.sh"))
+```
+
+### 1.2. Decode
+
+#### 1.2.1. Linux
+
+```bash
+base64 --decode input.b64 > output.bin
+```
+
+#### 1.2.2. Windows (PowerShell)
+
+```powershell
+[IO.File]::WriteAllBytes("findings.json", [Convert]::FromBase64String((Get-Content "b64findings.b64" -Raw)))
+```
+
+## 2. Methodology
+
+### 2.1. Scheduled Job / Tasks
+
+Enumerate cron directories and permissions
+
+```bash
+ls -la /etc/cron.d/ /etc/cron.daily/ /etc/cron.hourly/ /etc/cron.weekly/ /etc/cron.monthly/
+```
+
+```bash
+cat /etc/crontab
+```
+
+Per-user crontabs and systemd timers
+
+```bash
+for u in $(cut -f1 -d: /etc/passwd); do crontab -l -u "$u" 2>/dev/null; done
+systemctl list-timers --all
+```
+
+### 2.2. Binaries
+
+SUID / SGID binaries
+
+```bash
+find / -perm -4000 -type f 2>/dev/null
+find / -perm -2000 -type f 2>/dev/null
+```
+
+Capabilities
+
+```bash
+getcap -r / 2>/dev/null
+```
+
+World-writable files and dirs
+
+```bash
+find / -xdev -type f -perm -0002 2>/dev/null
+find / -xdev -type d -perm -0002 2>/dev/null
+```
+
+### 2.3. Local Services
+
+List running services and their unit files (look for writable ExecStart run as root)
+
+```bash
+systemctl list-units --type=service --state=running
+```
+
+```bash
+ps aux --forest
+```
+
+### 2.4. Network Services
+
+#### Public open ports
+
+```bash
+nmap -sSV -T4 <target-IP>
+```
+
+#### Listening TCP & UDP sockets
+
+```bash
+sudo ss -lntup
+```
+
+Useful flags:
+
+```
+-l   listening only
+-n   don't resolve port/service names
+-t   TCP
+-u   UDP
+-p   show process
+```
+
+#### IMDS (AWS)
+
+* v1
+
+```bash
+curl -s -i --max-time 3 http://169.254.169.254/latest/meta-data/
+```
+
+* v2
+
+```bash
+TOKEN=$(curl -s --max-time 3 -X PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 21600") && curl -s -i --max-time 3 -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/
+```
+
+### 2.5. User Roles and Groups
+
+Group members
+
+```bash
+getent group <group>
+```
+
+Current user, groups and sudo rights
+
+```bash
+id
+sudo -l
+```
