@@ -39,7 +39,31 @@ base64 --decode input.b64 > output.bin
 
 ## 2. Methodology
 
-### 2.1. Scheduled Job / Tasks
+### 2.1. Sensitive File Storage
+
+Hunt Kerberos tickets and exported credential blobs on disk
+
+```powershell
+klist
+klist -li 0x3e7
+Get-ChildItem C:\ -Recurse -Include *.kirbi,*.ccache,*.keytab -ErrorAction SilentlyContinue
+```
+
+Weak cryptography on local certificates (SHA1/MD5 signature or key < 2048 bits)
+
+```powershell
+Get-ChildItem Cert:\LocalMachine\My |
+  Select-Object Subject, SignatureAlgorithm, @{ n='Bits'; e={ $_.PublicKey.Key.KeySize } } |
+  Where-Object { $_.SignatureAlgorithm.FriendlyName -match 'sha1|md5' -or $_.Bits -lt 2048 }
+```
+
+Read-ACL on a discovered secret file (readable by low-privileged principals)
+
+```powershell
+icacls "C:\Path\To\secret.config"
+```
+
+### 2.2. Scheduled Job / Tasks
 
 List all scheduled tasks and their run-as account / action
 
@@ -57,7 +81,7 @@ Export task XML definitions (look for writable scripts / unquoted paths run as S
 Get-ScheduledTask | ForEach-Object { "`n=== $($_.TaskPath)$($_.TaskName) ==="; $_ | Export-ScheduledTask }
 ```
 
-### 2.2. Binaries
+### 2.3. Binaries
 
 Unquoted service paths (classic privesc)
 
@@ -80,7 +104,22 @@ Weak file/dir ACLs on a binary (writable by current user)
 icacls "C:\Path\To\service.exe"
 ```
 
-### 2.3. Local Services
+Vulnerable libraries — inventory loaded module versions to cross-check against CVEs (Qualys)
+
+```powershell
+Get-Process | ForEach-Object { $_.Modules } 2>$null |
+  Select-Object ModuleName, FileVersion, FileName -Unique |
+  Sort-Object ModuleName
+```
+
+DLL hijack / planting — writable directories on the system PATH
+
+```powershell
+$env:PATH -split ';' | Where-Object { $_ -and (Test-Path $_) } |
+  ForEach-Object { icacls $_ } | Select-String 'Users|Everyone|Authenticated'
+```
+
+### 2.4. Local Services
 
 Enumerate services, state, start mode and run-as account
 
@@ -96,7 +135,49 @@ Check service ACLs (reconfigurable by non-admins → SERVICE_CHANGE_CONFIG)
 sc.exe sdshow <ServiceName>
 ```
 
-### 2.4. Network Services
+Weak authentication on custom services — identify the listener, owning process and binary
+
+```powershell
+Get-NetTCPConnection -State Listen |
+  Where-Object { $_.LocalPort -notin 135,139,445,5985,5986,3389 } |
+  Select-Object LocalAddress, LocalPort, OwningProcess,
+    @{ n='Proc'; e={ (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).Path } } |
+  Sort-Object LocalPort
+```
+
+Fingerprint the protocol and grab the banner
+
+```bash
+nmap -Pn -sV --version-all --script banner,http-auth,http-methods -p <ports> <target>
+```
+
+Raw TCP banner when the protocol is unknown
+
+```powershell
+$c = New-Object Net.Sockets.TcpClient('127.0.0.1', <port>); $s = $c.GetStream()
+$r = New-Object IO.StreamReader($s); Start-Sleep 1; $r.ReadLine(); $c.Close()
+```
+
+Review the service's local config and start parameters for weak / no-auth flags
+
+```powershell
+$dir = Split-Path (Get-Process -Id <pid>).Path
+Get-ChildItem $dir -Recurse -Include *.conf,*.cfg,*.ini,*.json,*.xml,*.yml,*.yaml,*.env -ErrorAction SilentlyContinue |
+  Select-String -Pattern 'auth|password|passwd|token|anonymous|allow[_-]?anonymous|no[_-]?auth|require|ssl|tls' -ErrorAction SilentlyContinue |
+  Select-Object Path, LineNumber, Line
+Get-CimInstance Win32_Service | Where-Object { $_.ProcessId -eq <pid> } | Select-Object Name, PathName, StartName
+```
+
+Vulnerable software / firmware — service binary version inventory to cross-check against CVEs (Qualys)
+
+```powershell
+Get-CimInstance Win32_Service |
+  Select-Object Name, PathName,
+    @{ n='Version'; e={ (Get-Item ($_.PathName -replace '^"?([^" ]+).*','$1') -ErrorAction SilentlyContinue).VersionInfo.ProductVersion } } |
+  Where-Object Version
+```
+
+### 2.5. Network Services
 
 #### Public open ports
 
@@ -145,7 +226,19 @@ Invoke-RestMethod -Uri "http://169.254.169.254/latest/meta-data/" `
   -Headers @{ "X-aws-ec2-metadata-token" = $token } -TimeoutSec 3
 ```
 
-### 2.5. User Roles and Groups
+Weak TLS / ciphers on exposed services
+
+```bash
+nmap -Pn --script ssl-enum-ciphers,ssl-cert -p <ports> <target>
+```
+
+Validate segmentation — rescan exposed ports from a different network segment
+
+```bash
+nmap -Pn -sS -p- <target-IP>
+```
+
+### 2.6. User Roles and Groups
 
 Current user, privileges and group membership
 
