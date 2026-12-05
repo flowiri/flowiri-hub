@@ -39,6 +39,8 @@ base64 --decode input.b64 > output.bin
 
 ## 2. Methodology
 
+> **Legend** — 🟢 đã được auto audit script cover (mặc định thu gọn, bung ra để luyện tay) · 🟡 cover một phần · 🔴 chưa cover, phải chạy tay.
+
 ### 2.1. Sensitive File Storage
 
 🔴 Hunt Kerberos tickets and exported credential blobs on disk
@@ -57,7 +59,8 @@ icacls "C:\Path\To\secret.config"
 
 ### 2.2. Scheduled Job / Tasks
 
-🟢 List all scheduled tasks and their run-as account / action
+<details>
+<summary>🟢 List all scheduled tasks and their run-as account / action</summary>
 
 ```powershell
 Get-ScheduledTask | Get-ScheduledTaskInfo
@@ -67,6 +70,8 @@ Get-ScheduledTask | Get-ScheduledTaskInfo
 schtasks /query /fo LIST /v
 ```
 
+</details>
+
 🟡 Export task XML definitions (look for writable scripts / unquoted paths run as SYSTEM) — script reports action/run-as and task file ACLs, no XML export
 
 ```powershell
@@ -75,7 +80,8 @@ Get-ScheduledTask | ForEach-Object { "`n=== $($_.TaskPath)$($_.TaskName) ==="; $
 
 ### 2.3. Binaries
 
-🟢 Unquoted service paths (classic privesc)
+<details>
+<summary>🟢 Unquoted service paths (classic privesc)</summary>
 
 ```powershell
 Get-CimInstance Win32_Service |
@@ -83,18 +89,26 @@ Get-CimInstance Win32_Service |
   Select-Object Name, PathName, StartMode, StartName
 ```
 
-🟢 AlwaysInstallElevated (MSI as SYSTEM)
+</details>
+
+<details>
+<summary>🟢 AlwaysInstallElevated (MSI as SYSTEM)</summary>
 
 ```powershell
 reg query HKLM\Software\Policies\Microsoft\Windows\Installer /v AlwaysInstallElevated
 reg query HKCU\Software\Policies\Microsoft\Windows\Installer /v AlwaysInstallElevated
 ```
 
-🟢 Weak file/dir ACLs on a binary (writable by current user)
+</details>
+
+<details>
+<summary>🟢 Weak file/dir ACLs on a binary (writable by current user)</summary>
 
 ```powershell
 icacls "C:\Path\To\service.exe"
 ```
+
+</details>
 
 🟡 Vulnerable libraries — inventory loaded module versions to cross-check against CVEs (Qualys) — script lists first 80 processes' modules without `FileVersion`
 
@@ -104,22 +118,28 @@ Get-Process | ForEach-Object { $_.Modules } 2>$null |
   Sort-Object ModuleName
 ```
 
-🟢 DLL hijack / planting — writable directories on the system PATH
+<details>
+<summary>🟢 DLL hijack / planting — writable directories on the system PATH</summary>
 
 ```powershell
 $env:PATH -split ';' | Where-Object { $_ -and (Test-Path $_) } |
   ForEach-Object { icacls $_ } | Select-String 'Users|Everyone|Authenticated'
 ```
 
+</details>
+
 ### 2.4. Local Services
 
-🟢 Enumerate services, state, start mode and run-as account
+<details>
+<summary>🟢 Enumerate services, state, start mode and run-as account</summary>
 
 ```powershell
 Get-CimInstance Win32_Service |
   Select-Object Name, DisplayName, State, StartMode, StartName, PathName |
   Format-Table -AutoSize
 ```
+
+</details>
 
 🔴 Check service ACLs (reconfigurable by non-admins → SERVICE_CHANGE_CONFIG)
 
@@ -168,7 +188,8 @@ Get-CimInstance Win32_Service | Where-Object { $_.ProcessId -eq <pid> } | Select
 nmap -sSV -T4 <target-IP>
 ```
 
-#### 🟢 Listening TCP & UDP sockets
+<details>
+<summary>🟢 Listening TCP &amp; UDP sockets</summary>
 
 ```powershell
 Get-NetTCPConnection -State Listen | Select-Object LocalAddress, LocalPort, OwningProcess |
@@ -177,7 +198,10 @@ Get-NetUDPEndpoint | Select-Object LocalAddress, LocalPort, OwningProcess |
   Sort-Object LocalPort | Format-Table -AutoSize
 ```
 
-🟢 Classic netstat (TCP/UDP + owning process)
+</details>
+
+<details>
+<summary>🟢 Classic netstat (TCP/UDP + owning process)</summary>
 
 ```cmd
 netstat -anob
@@ -191,6 +215,8 @@ Useful flags:
 -o   owning process ID
 -b   owning executable (requires admin)
 ```
+
+</details>
 
 #### 🟡 IMDS (AWS) — script only checks the 169.254.169.254 route, no v1/v2 request
 
@@ -223,21 +249,30 @@ nmap -Pn -sS -p- <target-IP>
 
 ### 2.6. User Roles and Groups
 
-🟢 Current user, privileges and group membership
+<details>
+<summary>🟢 Current user, privileges and group membership</summary>
 
 ```cmd
 whoami /all
 ```
 
-🟢 Local group members
+</details>
+
+<details>
+<summary>🟢 Local group members</summary>
 
 ```powershell
 Get-LocalGroupMember -Group "Administrators"
 net localgroup Administrators
 ```
 
-🟢 Local users
+</details>
+
+<details>
+<summary>🟢 Local users</summary>
 
 ```powershell
 Get-LocalUser | Select-Object Name, Enabled, LastLogon
 ```
+
+</details>
