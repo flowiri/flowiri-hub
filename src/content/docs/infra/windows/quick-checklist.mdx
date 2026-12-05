@@ -39,9 +39,15 @@ base64 --decode input.b64 > output.bin
 
 ## 2. Methodology
 
+Coverage by `infra_audit_windows.ps1` (private):
+
+- 🟢 covered by the auto script
+- 🟡 partially covered, finish manually
+- 🔴 not covered, manual only
+
 ### 2.1. Sensitive File Storage
 
-Hunt Kerberos tickets and exported credential blobs on disk
+🔴 Hunt Kerberos tickets and exported credential blobs on disk
 
 ```powershell
 klist
@@ -49,15 +55,7 @@ klist -li 0x3e7
 Get-ChildItem C:\ -Recurse -Include *.kirbi,*.ccache,*.keytab -ErrorAction SilentlyContinue
 ```
 
-Weak cryptography on local certificates (SHA1/MD5 signature or key < 2048 bits)
-
-```powershell
-Get-ChildItem Cert:\LocalMachine\My |
-  Select-Object Subject, SignatureAlgorithm, @{ n='Bits'; e={ $_.PublicKey.Key.KeySize } } |
-  Where-Object { $_.SignatureAlgorithm.FriendlyName -match 'sha1|md5' -or $_.Bits -lt 2048 }
-```
-
-Read-ACL on a discovered secret file (readable by low-privileged principals)
+🟡 Read-ACL on a discovered secret file (readable by low-privileged principals) — script lists candidate files but does not dump ACLs
 
 ```powershell
 icacls "C:\Path\To\secret.config"
@@ -65,7 +63,7 @@ icacls "C:\Path\To\secret.config"
 
 ### 2.2. Scheduled Job / Tasks
 
-List all scheduled tasks and their run-as account / action
+🟢 List all scheduled tasks and their run-as account / action
 
 ```powershell
 Get-ScheduledTask | Get-ScheduledTaskInfo
@@ -75,7 +73,7 @@ Get-ScheduledTask | Get-ScheduledTaskInfo
 schtasks /query /fo LIST /v
 ```
 
-Export task XML definitions (look for writable scripts / unquoted paths run as SYSTEM)
+🟡 Export task XML definitions (look for writable scripts / unquoted paths run as SYSTEM) — script reports action/run-as and task file ACLs, no XML export
 
 ```powershell
 Get-ScheduledTask | ForEach-Object { "`n=== $($_.TaskPath)$($_.TaskName) ==="; $_ | Export-ScheduledTask }
@@ -83,7 +81,7 @@ Get-ScheduledTask | ForEach-Object { "`n=== $($_.TaskPath)$($_.TaskName) ==="; $
 
 ### 2.3. Binaries
 
-Unquoted service paths (classic privesc)
+🟢 Unquoted service paths (classic privesc)
 
 ```powershell
 Get-CimInstance Win32_Service |
@@ -91,20 +89,20 @@ Get-CimInstance Win32_Service |
   Select-Object Name, PathName, StartMode, StartName
 ```
 
-AlwaysInstallElevated (MSI as SYSTEM)
+🟢 AlwaysInstallElevated (MSI as SYSTEM)
 
 ```powershell
 reg query HKLM\Software\Policies\Microsoft\Windows\Installer /v AlwaysInstallElevated
 reg query HKCU\Software\Policies\Microsoft\Windows\Installer /v AlwaysInstallElevated
 ```
 
-Weak file/dir ACLs on a binary (writable by current user)
+🟢 Weak file/dir ACLs on a binary (writable by current user)
 
 ```powershell
 icacls "C:\Path\To\service.exe"
 ```
 
-Vulnerable libraries — inventory loaded module versions to cross-check against CVEs (Qualys)
+🟡 Vulnerable libraries — inventory loaded module versions to cross-check against CVEs (Qualys) — script lists first 80 processes' modules without `FileVersion`
 
 ```powershell
 Get-Process | ForEach-Object { $_.Modules } 2>$null |
@@ -112,7 +110,7 @@ Get-Process | ForEach-Object { $_.Modules } 2>$null |
   Sort-Object ModuleName
 ```
 
-DLL hijack / planting — writable directories on the system PATH
+🟢 DLL hijack / planting — writable directories on the system PATH
 
 ```powershell
 $env:PATH -split ';' | Where-Object { $_ -and (Test-Path $_) } |
@@ -121,7 +119,7 @@ $env:PATH -split ';' | Where-Object { $_ -and (Test-Path $_) } |
 
 ### 2.4. Local Services
 
-Enumerate services, state, start mode and run-as account
+🟢 Enumerate services, state, start mode and run-as account
 
 ```powershell
 Get-CimInstance Win32_Service |
@@ -129,13 +127,13 @@ Get-CimInstance Win32_Service |
   Format-Table -AutoSize
 ```
 
-Check service ACLs (reconfigurable by non-admins → SERVICE_CHANGE_CONFIG)
+🔴 Check service ACLs (reconfigurable by non-admins → SERVICE_CHANGE_CONFIG)
 
 ```powershell
 sc.exe sdshow <ServiceName>
 ```
 
-Weak authentication on custom services — identify the listener, owning process and binary
+🟡 Weak authentication on custom services — identify the listener, owning process and binary — script lists listeners and PID, no process path
 
 ```powershell
 Get-NetTCPConnection -State Listen |
@@ -145,20 +143,20 @@ Get-NetTCPConnection -State Listen |
   Sort-Object LocalPort
 ```
 
-Fingerprint the protocol and grab the banner
+🔴 Fingerprint the protocol and grab the banner
 
 ```bash
 nmap -Pn -sV --version-all --script banner,http-auth,http-methods -p <ports> <target>
 ```
 
-Raw TCP banner when the protocol is unknown
+🔴 Raw TCP banner when the protocol is unknown
 
 ```powershell
 $c = New-Object Net.Sockets.TcpClient('127.0.0.1', <port>); $s = $c.GetStream()
 $r = New-Object IO.StreamReader($s); Start-Sleep 1; $r.ReadLine(); $c.Close()
 ```
 
-Review the service's local config and start parameters for weak / no-auth flags
+🟡 Review the service's local config and start parameters for weak / no-auth flags — script only covers known services (EXT-SVC)
 
 ```powershell
 $dir = Split-Path (Get-Process -Id <pid>).Path
@@ -168,24 +166,15 @@ Get-ChildItem $dir -Recurse -Include *.conf,*.cfg,*.ini,*.json,*.xml,*.yml,*.yam
 Get-CimInstance Win32_Service | Where-Object { $_.ProcessId -eq <pid> } | Select-Object Name, PathName, StartName
 ```
 
-Vulnerable software / firmware — service binary version inventory to cross-check against CVEs (Qualys)
-
-```powershell
-Get-CimInstance Win32_Service |
-  Select-Object Name, PathName,
-    @{ n='Version'; e={ (Get-Item ($_.PathName -replace '^"?([^" ]+).*','$1') -ErrorAction SilentlyContinue).VersionInfo.ProductVersion } } |
-  Where-Object Version
-```
-
 ### 2.5. Network Services
 
-#### Public open ports
+#### 🔴 Public open ports
 
 ```bash
 nmap -sSV -T4 <target-IP>
 ```
 
-#### Listening TCP & UDP sockets
+#### 🟢 Listening TCP & UDP sockets
 
 ```powershell
 Get-NetTCPConnection -State Listen | Select-Object LocalAddress, LocalPort, OwningProcess |
@@ -194,7 +183,7 @@ Get-NetUDPEndpoint | Select-Object LocalAddress, LocalPort, OwningProcess |
   Sort-Object LocalPort | Format-Table -AutoSize
 ```
 
-Classic netstat (TCP/UDP + owning process)
+🟢 Classic netstat (TCP/UDP + owning process)
 
 ```cmd
 netstat -anob
@@ -209,7 +198,7 @@ Useful flags:
 -b   owning executable (requires admin)
 ```
 
-#### IMDS (AWS)
+#### 🟡 IMDS (AWS) — script only checks the 169.254.169.254 route, no v1/v2 request
 
 * v1
 
@@ -226,13 +215,13 @@ Invoke-RestMethod -Uri "http://169.254.169.254/latest/meta-data/" `
   -Headers @{ "X-aws-ec2-metadata-token" = $token } -TimeoutSec 3
 ```
 
-Weak TLS / ciphers on exposed services
+🟡 Weak TLS / ciphers on exposed services — script dumps local SCHANNEL config, no scan of listeners
 
 ```bash
 nmap -Pn --script ssl-enum-ciphers,ssl-cert -p <ports> <target>
 ```
 
-Validate segmentation — rescan exposed ports from a different network segment
+🔴 Validate segmentation — rescan exposed ports from a different network segment
 
 ```bash
 nmap -Pn -sS -p- <target-IP>
@@ -240,20 +229,20 @@ nmap -Pn -sS -p- <target-IP>
 
 ### 2.6. User Roles and Groups
 
-Current user, privileges and group membership
+🟢 Current user, privileges and group membership
 
 ```cmd
 whoami /all
 ```
 
-Local group members
+🟢 Local group members
 
 ```powershell
 Get-LocalGroupMember -Group "Administrators"
 net localgroup Administrators
 ```
 
-Local users
+🟢 Local users
 
 ```powershell
 Get-LocalUser | Select-Object Name, Enabled, LastLogon
