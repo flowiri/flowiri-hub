@@ -27,3 +27,6 @@ tina/__generated__/
 
 # Wrangler local state
 .wrangler/
+
+# Private folder
+/private/
