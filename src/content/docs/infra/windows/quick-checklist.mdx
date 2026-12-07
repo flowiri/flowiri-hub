@@ -168,30 +168,44 @@ $c = New-Object Net.Sockets.TcpClient('127.0.0.1', <port>); $s = $c.GetStream()
 $r = New-Object IO.StreamReader($s); Start-Sleep 1; $r.ReadLine(); $c.Close()
 ```
 
-🟢 Probe HTTP/HTTPS on every listening port without nmap (Server header + `<title>`)
+🟢 Probe HTTP/HTTPS on every listening port without nmap — one row per port, common Windows ports skipped
+
+For self-signed HTTPS, run the trust-all block below **once** first (PS 5.1), otherwise HTTPS shows `-`/`TLS?`.
 
 ```powershell
+# Skip common Windows ports: RPC / NetBIOS / SMB / RDP / WinRM
+$skip = 135,137,138,139,445,3389,5985,5986
+
 $ports = Get-NetTCPConnection -State Listen |
-  Select-Object -ExpandProperty LocalPort -Unique | Sort-Object
-foreach ($p in $ports) {
+  Select-Object -ExpandProperty LocalPort -Unique |
+  Where-Object { $_ -notin $skip } | Sort-Object
+
+$results = foreach ($p in $ports) {
+  $row = [ordered]@{ Port=$p; HTTP='-'; HTTPS='-'; Server=''; Title='' }
   foreach ($scheme in 'http','https') {
     try {
-      # PS 7+: -SkipCertificateCheck / -SkipHttpErrorCheck. On PS 5.1 drop both and trust-all first.
-      $r = Invoke-WebRequest -Uri "${scheme}://127.0.0.1:$p/" -TimeoutSec 3 -MaximumRedirection 0 `
-             -SkipHttpErrorCheck -SkipCertificateCheck -UseBasicParsing -ErrorAction Stop
-      [PSCustomObject]@{ Port=$p; Scheme=$scheme; Status=$r.StatusCode
-        Server=$r.Headers['Server']
-        Title=([regex]::Match($r.Content,'(?is)<title>\s*(.*?)\s*</title>').Groups[1].Value) }
-    } catch {
-      if ($_.Exception.Message -match 'SSL|TLS|certificate|secure channel') {
-        [PSCustomObject]@{ Port=$p; Scheme=$scheme; Status='TLS?'; Server=$_.Exception.Message; Title='' }
-      }
+      $r = Invoke-WebRequest -Uri "${scheme}://127.0.0.1:$p/" -TimeoutSec 3 `
+             -MaximumRedirection 0 -UseBasicParsing -ErrorAction Stop
+      $code = [int]$r.StatusCode
+      if (-not $row.Server) { $row.Server = $r.Headers['Server'] }
+      if (-not $row.Title)  { $row.Title = ([regex]::Match($r.Content,'(?is)<title>\s*(.*?)\s*</title>').Groups[1].Value) }
     }
+    catch {
+      $resp = $_.Exception.Response
+      if     ($resp) { $code = [int]$resp.StatusCode; if (-not $row.Server) { $row.Server = $resp.Headers['Server'] } }
+      elseif ($_.Exception.Message -match 'SSL|TLS|certificate|secure channel|trust') { $code = 'TLS?' }
+      else   { $code = '-' }
+    }
+    if ($scheme -eq 'http') { $row.HTTP = $code } else { $row.HTTPS = $code }
   }
+  [PSCustomObject]$row
 }
+$results | Format-Table -AutoSize
 ```
 
-PS 5.1 (no `-SkipCertificateCheck`): run once before the loop, then drop both flags.
+`HTTP`/`HTTPS` = status code (200/301/401/500…); `TLS?` = TLS-wrapped but handshake failed (still web); `-` = not HTTP on that scheme. On PS 7+ this also works; the `-SkipCertificateCheck` flag is only needed if you skip the trust-all block.
+
+Trust-all cert block (run once on PS 5.1 before the loop so self-signed HTTPS responds):
 
 ```powershell
 add-type @"
