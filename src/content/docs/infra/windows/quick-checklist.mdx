@@ -201,7 +201,7 @@ public class TrustAll : ICertificatePolicy {
 }
 "@
 [System.Net.ServicePointManager]::CertificatePolicy = New-Object TrustAll
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocol]::Tls12
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 ```
 
 🟡 Review the service's local config and start parameters for weak / no-auth flags — script only covers known services (EXT-SVC)
