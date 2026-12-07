@@ -168,6 +168,42 @@ $c = New-Object Net.Sockets.TcpClient('127.0.0.1', <port>); $s = $c.GetStream()
 $r = New-Object IO.StreamReader($s); Start-Sleep 1; $r.ReadLine(); $c.Close()
 ```
 
+🟢 Probe HTTP/HTTPS on every listening port without nmap (Server header + `<title>`)
+
+```powershell
+$ports = Get-NetTCPConnection -State Listen |
+  Select-Object -ExpandProperty LocalPort -Unique | Sort-Object
+foreach ($p in $ports) {
+  foreach ($scheme in 'http','https') {
+    try {
+      # PS 7+: -SkipCertificateCheck / -SkipHttpErrorCheck. On PS 5.1 drop both and trust-all first.
+      $r = Invoke-WebRequest -Uri "${scheme}://127.0.0.1:$p/" -TimeoutSec 3 -MaximumRedirection 0 `
+             -SkipHttpErrorCheck -SkipCertificateCheck -UseBasicParsing -ErrorAction Stop
+      [PSCustomObject]@{ Port=$p; Scheme=$scheme; Status=$r.StatusCode
+        Server=$r.Headers['Server']
+        Title=([regex]::Match($r.Content,'(?is)<title>\s*(.*?)\s*</title>').Groups[1].Value) }
+    } catch {
+      if ($_.Exception.Message -match 'SSL|TLS|certificate|secure channel') {
+        [PSCustomObject]@{ Port=$p; Scheme=$scheme; Status='TLS?'; Server=$_.Exception.Message; Title='' }
+      }
+    }
+  }
+}
+```
+
+PS 5.1 (no `-SkipCertificateCheck`): run once before the loop, then drop both flags.
+
+```powershell
+add-type @"
+using System.Net; using System.Security.Cryptography.X509Certificates;
+public class TrustAll : ICertificatePolicy {
+  public bool CheckValidationResult(ServicePoint s, X509Certificate c, WebRequest r, int p){return true;}
+}
+"@
+[System.Net.ServicePointManager]::CertificatePolicy = New-Object TrustAll
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocol]::Tls12
+```
+
 🟡 Review the service's local config and start parameters for weak / no-auth flags — script only covers known services (EXT-SVC)
 
 ```powershell
