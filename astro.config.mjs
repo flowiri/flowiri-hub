@@ -45,6 +45,8 @@ export default defineConfig({
 			defaultLocale: 'root',
 			locales: { root: { label: 'Tiếng Việt', lang: 'vi' } },
 			customCss: ['./src/styles/blocks.css'],
+			// Wrap long lines in code blocks instead of scrolling sideways.
+			expressiveCode: { defaultProps: { wrap: true } },
 			plugins: [
 				starlightSidebarTopics(
 					spaces.map((space) => ({

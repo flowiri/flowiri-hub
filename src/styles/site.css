@@ -771,6 +771,11 @@ h3 {
 	transition: color 150ms, border-color 150ms;
 }
 
+.toc .toc-depth-1 a {
+	color: var(--fg-soft);
+	font-weight: 600;
+}
+
 .toc .toc-depth-3 a {
 	padding-left: 1.75rem;
 }
@@ -854,6 +859,7 @@ h3 {
 	margin: 0 0 1.4em;
 }
 
+.prose h1,
 .prose h2,
 .prose h3,
 .prose h4 {
@@ -861,6 +867,12 @@ h3 {
 	font-family: var(--serif);
 	font-weight: 600;
 	letter-spacing: -0.015em;
+}
+
+.prose h1 {
+	margin: 2.4em 0 0.6em;
+	font-size: 2.2rem;
+	line-height: 1.15;
 }
 
 .prose h2 {
@@ -973,6 +985,8 @@ h3 {
 	margin: 1.75em 0;
 	padding: 1rem 1.25rem;
 	overflow-x: auto;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
 	border-radius: 10px;
 	font-size: 0.875rem;
 	line-height: 1.65;
