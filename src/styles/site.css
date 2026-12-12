@@ -869,12 +869,7 @@ h3 {
 	letter-spacing: -0.015em;
 }
 
-.prose h1 {
-	margin: 2.4em 0 0.6em;
-	font-size: 2.2rem;
-	line-height: 1.15;
-}
-
+.prose h1,
 .prose h2 {
 	margin: 2.2em 0 0.6em;
 	font-size: 1.85rem;
