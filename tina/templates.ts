@@ -67,4 +67,25 @@ const drawing: Template = {
 	],
 };
 
-export const blockTemplates: Template[] = [chart, embed, drawing];
+const callout: Template = {
+	name: 'Callout',
+	label: 'Ghi chú nổi bật (Callout)',
+	ui: { defaultItem: { type: 'note' } },
+	fields: [
+		{
+			name: 'type',
+			label: 'Loại',
+			type: 'string',
+			options: [
+				{ value: 'note', label: 'ℹ️ Ghi chú (xanh dương)' },
+				{ value: 'tip', label: '💡 Mẹo (xanh lá)' },
+				{ value: 'warning', label: '⚠️ Lưu ý (vàng)' },
+				{ value: 'danger', label: '🚫 Cảnh báo (đỏ)' },
+			],
+		},
+		{ name: 'title', label: 'Tiêu đề (tuỳ chọn)', type: 'string' },
+		{ name: 'children', label: 'Nội dung', type: 'rich-text' },
+	],
+};
+
+export const blockTemplates: Template[] = [chart, embed, drawing, callout];

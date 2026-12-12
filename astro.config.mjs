@@ -33,10 +33,10 @@ export default defineConfig({
 		},
 	],
 	integrations: [
-		// Blocks inserted from TinaCMS (<Chart>, <Embed>, <Drawing>) work in every MDX file
+		// Blocks inserted from TinaCMS (<Chart>, <Embed>, <Drawing>, <Callout>) work in every MDX file
 		// without import lines. Needs @astrojs/mdx listed explicitly (see end of array).
 		AutoImport({
-			imports: ['./src/components/Chart.astro', './src/components/Embed.astro', './src/components/Drawing.astro'],
+			imports: ['./src/components/Chart.astro', './src/components/Embed.astro', './src/components/Drawing.astro', './src/components/Callout.astro'],
 		}),
 		// ```mermaid code blocks -> diagrams. Must come before Starlight.
 		mermaid({ autoTheme: true }),

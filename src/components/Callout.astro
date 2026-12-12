@@ -1,0 +1,69 @@
+---
+// Highlighted note (like Notion/GitBook callouts). Works in docs and blog.
+type Variant = 'note' | 'tip' | 'warning' | 'danger';
+interface Props {
+	type?: Variant;
+	title?: string;
+}
+
+const LABELS: Record<Variant, string> = { note: 'Ghi chú', tip: 'Mẹo', warning: 'Lưu ý', danger: 'Cảnh báo' };
+const ICONS: Record<Variant, string> = { note: 'ℹ️', tip: '💡', warning: '⚠️', danger: '🚫' };
+
+const { type = 'note', title } = Astro.props;
+const variant: Variant = type in LABELS ? type : 'note';
+---
+
+<aside class={`kh-callout kh-callout-${variant}`} aria-label={title ?? LABELS[variant]}>
+	<div class="kh-callout-icon" aria-hidden="true">{ICONS[variant]}</div>
+	<div class="kh-callout-body">
+		{title && <p class="kh-callout-title">{title}</p>}
+		<slot />
+	</div>
+</aside>
+
+<style>
+	.kh-callout {
+		--c: #3b82f6;
+		display: flex;
+		gap: 0.75rem;
+		margin: 1.5rem 0;
+		padding: 0.9rem 1rem;
+		border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+		border-left-width: 4px;
+		border-radius: 0.5rem;
+		background: color-mix(in srgb, var(--c) 10%, transparent);
+	}
+	.kh-callout-tip {
+		--c: #10b981;
+	}
+	.kh-callout-warning {
+		--c: #f59e0b;
+	}
+	.kh-callout-danger {
+		--c: #ef4444;
+	}
+	.kh-callout-icon {
+		flex: none;
+		line-height: 1.65;
+	}
+	.kh-callout-body {
+		min-width: 0;
+		flex: 1;
+	}
+	.kh-callout-title {
+		margin: 0 0 0.25rem;
+		font-weight: 600;
+	}
+	/* Remove outer margins of rich-text children (p, lists...) so padding stays even. */
+	.kh-callout-body > :global(:first-child) {
+		margin-top: 0;
+	}
+	.kh-callout-body > :global(:last-child) {
+		margin-bottom: 0;
+	}
+	.kh-callout-body > :global(p),
+	.kh-callout-body > :global(ul),
+	.kh-callout-body > :global(ol) {
+		margin-block: 0.5rem;
+	}
+</style>
