@@ -1,22 +1,59 @@
 ---
 title: Xin chào
-description: Bài viết đầu tiên của blog.
-pubDate: 2026-11-10T00:00:00.000Z
+description: Writeup HTB-Touch
+pubDate: 2026-12-12T00:00:00.000Z
 tags:
-  - giới thiệu
-draft: false
+  - HTB
+  - Windows
+draft: true
 ---
 
-Blog dùng layout riêng trong `src/layouts/SiteLayout.astro` và `src/pages/blog/`, nên có thể thiết kế tuỳ ý, không phụ thuộc giao diện tài liệu.
+# **1. Enumeration**
 
-Các khối biểu đồ, nhúng và hình vẽ dùng được cả trong blog:
+## **1.1. Nmap**
 
-<Chart
-  type="line"
-  title="Lượt đọc theo tuần"
-  data="Tuần,Lượt đọc
-  W1,120
-  W2,180
-  W3,260
-  W4,240"
-/>
+```bash
+nmap -sSV 10.129.88.119 --min-rate 1000
+```
+
+![](/uploads/HTB-Touch-nmap.png)Port 8443 may be a web service. Accessing from browser lead to the web Nexion DocReader![](/uploads/HTB-Touch-DocReader-Login.png)
+
+## **1.2. Web Application**
+
+### **Check HTML content**
+
+Found an interesting comment: *"The default password is the device serial number included in your DeviceHub packaging."*
+
+![](/uploads/HTB/Touch/HTB-Touch-DocReader-LoginHint.png)
+
+**<mark style={{ backgroundColor: "#FEF08A" }}>🎯 Next target: find the device serial number</mark>**
+
+### **Path fuzzing**
+
+```bash
+ffuf -u http://10.129.88.119:8443/FUZZ -w /usr/share/seclists/Discovery/Web-Content/common-api-endpoints-mazen160.txt -k -t 50 -mc all -fc 404,302
+```
+
+![](/uploads/HTB/Touch/HTB-Touch-path-fuzzing-1.png)
+
+First fuzz only found `/api` exist. Continue fuzzing from that API slug others 
+
+```bash
+ffuf -u http://10.129.88.119:8443/api/FUZZ -w /usr/share/seclists/Discovery/Web-Content/common.txt -k -t 50 -mc all -fc 404,302
+```
+
+![](/uploads/HTB/Touch/HTB-Touch-path-fuzzing-2.png)
+
+Found `/api/status`. Call that API to get the response
+
+![](/uploads/HTB/Touch/HTB-Touch-DocReader-status.png)Gotcha! Found the serial!
+
+# **2. Web Shell**
+
+With the found serial, login to the web![](/uploads/HTB/Touch/HTB-Touch-DocReader-homepage.png)
+
+There are 2 credentials of passport and printer on the dashboard. Attempt to RDP with those accounts
+
+RDP to machine with Passport Scanner credentials require **booking ref** and **last name**
+
+![](/uploads/HTB/Touch/HTB-Touch-web-RDP-Scanner.png)
